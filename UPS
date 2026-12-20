@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Апгрейдер ★</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #141a2b;
+      --card2: #1b233a;
+      --text: #eef3ff;
+      --muted: #95a3c4;
+      --accent: #6aa6ff;
+      --accent2: #c66bff;
+      --ok: #29d391;
+      --bad: #ff5c7a;
+      --border: rgba(255,255,255,.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #182240, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .top, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .brand { font-weight: 800; font-size: 18px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .item {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+    }
+    .item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .radar-box { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; }
+    .status { min-height: 20px; font-weight: 600; }
+    .ok { color: var(--ok); }
+    .bad { color: var(--bad); }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 440px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="authCard" class="card">
+    <h2 style="margin:0 0 8px">Вход / Аккаунт ★</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="tabRegister" class="primary">Создать аккаунт</button>
+      <button id="tabLogin">Вход</button>
+    </div>
+    <div class="row">
+      <input id="authLogin" placeholder="Логин (3-32 символа)" />
+      <input id="authPass" type="password" placeholder="Пароль (от 4 символов)" />
+      <button id="authSubmit" class="primary">Продолжить</button>
+    </div>
+    <p id="authMsg" class="muted">Старт нового аккаунта: 9 ★ (сохраняется локально в браузере).</p>
+    <div id="savedAccounts" class="row"></div>
+  </div>
+
+  <div id="appCard" class="hidden">
+    <div class="top">
+      <div>
+        <div class="brand">Апгрейдер ★ <span id="userLabel" class="muted"></span></div>
+        <div class="muted">Баланс: <strong id="balanceEl">9</strong> ★</div>
+      </div>
+      <div class="row">
+        <button id="openDeposit" class="primary">+ Пополнить</button>
+        <button id="openWithdraw">↗ Вывод</button>
+        <button id="logoutBtn">Выйти</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">Пакеты звёзд</h3>
+      <div id="shopGrid" class="grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px">
+        <h3 style="margin:0">Радар апгрейда</h3>
+        <div class="row" id="mults">
+          <button data-m="1.2">1.2x</button>
+          <button data-m="1.5">1.5x</button>
+          <button data-m="2" class="primary">2x</button>
+          <button data-m="3">3x</button>
+          <button data-m="5">5x</button>
+        </div>
+      </div>
+      <div class="radar-box">
+        <svg id="radarSvg" width="220" height="220" viewBox="0 0 220 220">
+          <circle cx="110" cy="110" r="90" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="14" />
+          <circle id="winArc" cx="110" cy="110" r="90" fill="none" stroke="#29d391" stroke-width="14"
+            stroke-dasharray="0 565.48" transform="rotate(-90 110 110)" />
+          <line id="needle" x1="110" y1="110" x2="110" y2="20" stroke="#ff5c7a" stroke-width="4" stroke-linecap="round" />
+          <circle cx="110" cy="110" r="8" fill="#eef3ff" />
+        </svg>
+        <div class="muted">Выбрано: <strong id="selectedLabel">ничего</strong> · Шанс: <strong id="chanceLabel">0%</strong></div>
+        <button id="spinBtn" class="primary" style="width:100%; max-width:320px">Запустить апгрейд</button>
+        <div id="statusEl" class="status"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">Инвентарь</h3>
+      <div id="invGrid" class="grid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="depositModal" class="modal">
+  <div class="modal-box">
+    <h3 style="margin:0 0 8px">Пополнение звёздами Telegram</h3>
+    <p class="muted">Отправь количество звёзд в настоящем Telegram на <strong>@vartaki</strong> и в подписи подарка укажи свой логин.</p>
+    <div class="row">
+      <button id="copyVartaki" class="primary">Скопировать @vartaki</button>
+      <button id="closeDeposit">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div id="withdrawModal" class="modal">
+  <div class="modal-box">
+    <h3 style="margin:0 0 8px">Вывод звёзд (от 200 ★)</h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="wdUser" placeholder="@username" style="flex:1" />
+      <input id="wdAmount" type="number" min="200" value="200" style="width:110px" />
+    </div>
+    <p id="wdMsg" class="muted"></p>
+    <div id="wdList" class="muted" style="margin-bottom:10px"></div>
+    <div class="row">
+      <button id="wdSubmit" class="primary">Отправить заявку</button>
+      <button id="closeWithdraw">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PACKS = [
+    { id: 'p1', name: 'Пакет 9 ★', cost: 9 },
+    { id: 'p2', name: 'Пакет 25 ★', cost: 25 },
+    { id: 'p3', name: 'Пакет 50 ★', cost: 50 },
+    { id: 'p4', name: 'Пакет 150 ★', cost: 150 },
+    { id: 'p5', name: 'Пакет 500 ★', cost: 500 }
+  ];
+  const STORE_KEY = 'upstarsel_accounts_v1';
+  const ACTIVE_KEY = 'upstarsel_active_v1';
+  let mode = 'register';
+  let mult = 2;
+  let selectedPack = PACKS[0];
+  let spinning = false;
+  let needleDeg = 0;
+
+  const loadDB = () => {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; }
+  };
+  const saveDB = (db) => localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  const normLogin = (v) => (v || '').trim().toLowerCase().replace(/^@+/, '');
+
+  function currentUser() {
+    const k = localStorage.getItem(ACTIVE_KEY);
+    const db = loadDB();
+    return k && db[k] ? { key: k, data: db[k] } : null;
+  }
+
+  function renderAuth() {
+    const db = loadDB();
+    const box = document.getElementById('savedAccounts');
+    const keys = Object.keys(db);
+    box.innerHTML = keys.length ? '<span class="muted">Сохранённые:</span>' : '';
+    keys.forEach((k) => {
+      const b = document.createElement('button');
+      b.textContent = '@' + k + ' (' + db[k].balance + ' ★)';
+      b.onclick = () => { document.getElementById('authLogin').value = k; mode = 'login'; syncTabs(); };
+      box.appendChild(b);
+    });
+  }
+
+  function syncTabs() {
+    document.getElementById('tabRegister').className = mode === 'register' ? 'primary' : '';
+    document.getElementById('tabLogin').className = mode === 'login' ? 'primary' : '';
+    document.getElementById('authSubmit').textContent = mode === 'register' ? 'Создать аккаунт навсегда' : 'Войти';
+  }
+
+  function calcChance() {
+    if (!selectedPack) return 0;
+    const raw = (1 / mult) * 0.9;
+    return Math.max(5, Math.min(95, +(raw * 100).toFixed(1)));
+  }
+
+  function renderApp() {
+    const cur = currentUser();
+    document.getElementById('authCard').classList.toggle('hidden', !!cur);
+    document.getElementById('appCard').classList.toggle('hidden', !cur);
+    if (!cur) { renderAuth(); return; }
+
+    document.getElementById('userLabel').textContent = '@' + cur.key;
+    document.getElementById('balanceEl').textContent = cur.data.balance;
+
+    const shop = document.getElementById('shopGrid');
+    shop.innerHTML = '';
+    PACKS.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.className = 'item' + (selectedPack?.id === p.id ? ' active' : '');
+      btn.innerHTML = `<strong>${p.name}</strong><div class="muted">Цена: ${p.cost} ★</div>`;
+      btn.onclick = () => { selectedPack = p; renderApp(); };
+      shop.appendChild(btn);
+    });
+
+    const inv = document.getElementById('invGrid');
+    inv.innerHTML = '';
+    (cur.data.inventory || []).forEach((it, idx) => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `<strong>${it.name}</strong><div class="muted"><button data-sell="${idx}">Продать за ${Math.max(1, Math.floor(it.cost * 0.8))} ★</button></div>`;
+      div.querySelector('button').onclick = () => {
+        const db = loadDB();
+        const u = db[cur.key];
+        const gain = Math.max(1, Math.floor(it.cost * 0.8));
+        u.inventory.splice(idx, 1);
+        u.balance += gain;
+        saveDB(db);
+        renderApp();
+      };
+      inv.appendChild(div);
+    });
+
+    const chance = calcChance();
+    const circ = 2 * Math.PI * 90;
+    const winLen = (chance / 100) * circ;
+    document.getElementById('winArc').setAttribute('stroke-dasharray', `${winLen} ${circ}`);
+    document.getElementById('selectedLabel').textContent = selectedPack ? selectedPack.name : 'ничего';
+    document.getElementById('chanceLabel').textContent = chance + '%';
+  }
+
+  document.getElementById('tabRegister').onclick = () => { mode = 'register'; syncTabs(); };
+  document.getElementById('tabLogin').onclick = () => { mode = 'login'; syncTabs(); };
+
+  document.getElementById('authSubmit').onclick = () => {
+    const login = normLogin(document.getElementById('authLogin').value);
+    const pass = document.getElementById('authPass').value;
+    const msg = document.getElementById('authMsg');
+    if (!/^[a-z0-9_]{3,32}$/.test(login)) { msg.textContent = 'Логин: 3-32 символа (латиница, цифры, _)'; return; }
+    if (pass.length < 4) { msg.textContent = 'Пароль минимум 4 символа'; return; }
+    const db = loadDB();
+    if (mode === 'register') {
+      if (db[login]) { msg.textContent = 'Такой логин уже существует'; return; }
+      db[login] = { pass, balance: 9, inventory: [], withdrawals: [] };
+      saveDB(db);
+      localStorage.setItem(ACTIVE_KEY, login);
+      renderApp();
+    } else {
+      if (!db[login] || db[login].pass !== pass) { msg.textContent = 'Неверный логин или пароль'; return; }
+      localStorage.setItem(ACTIVE_KEY, login);
+      renderApp();
+    }
+  };
+
+  document.getElementById('logoutBtn').onclick = () => { localStorage.removeItem(ACTIVE_KEY); renderApp(); };
+
+  document.querySelectorAll('#mults button').forEach((b) => {
+    b.onclick = () => {
+      mult = Number(b.dataset.m);
+      document.querySelectorAll('#mults button').forEach((x) => x.classList.remove('primary'));
+      b.classList.add('primary');
+      renderApp();
+    };
+  });
+
+  document.getElementById('spinBtn').onclick = () => {
+    if (spinning || !selectedPack) return;
+    const cur = currentUser();
+    if (!cur) return;
+    if (cur.data.balance < selectedPack.cost) {
+      document.getElementById('statusEl').innerHTML = '<span class="bad">Недостаточно ★ для ставки</span>';
+      return;
+    }
+    spinning = true;
+    const db = loadDB();
+    db[cur.key].balance -= selectedPack.cost;
+    saveDB(db);
+    renderApp();
+
+    const chance = calcChance();
+    const win = Math.random() * 100 < chance;
+    const targetDeg = needleDeg + 1080 + (win ? Math.random() * (chance * 3.6) : (chance * 3.6) + Math.random() * ((100 - chance) * 3.6));
+    const start = performance.now();
+    const dur = 1600;
+    const from = needleDeg;
+
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      needleDeg = from + (targetDeg - from) * ease;
+      document.getElementById('needle').setAttribute('transform', `rotate(${needleDeg} 110 110)`);
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        const db2 = loadDB();
+        const status = document.getElementById('statusEl');
+        if (win) {
+          const prize = Math.round(selectedPack.cost * mult);
+          db2[cur.key].inventory.push({ name: prize + ' ★', cost: prize });
+          status.innerHTML = `<span class="ok">Успех! Добавлено в инвентарь: ${prize} ★</span>`;
+        } else {
+          status.innerHTML = '<span class="bad">Мимо зоны успеха</span>';
+        }
+        saveDB(db2);
+        spinning = false;
+        renderApp();
+      }
+    };
+    requestAnimationFrame(step);
+  };
+
+  document.getElementById('openDeposit').onclick = () => document.getElementById('depositModal').classList.add('open');
+  document.getElementById('closeDeposit').onclick = () => document.getElementById('depositModal').classList.remove('open');
+  document.getElementById('copyVartaki').onclick = () => navigator.clipboard?.writeText('@vartaki');
+
+  const renderWithdraw = () => {
+    const cur = currentUser();
+    if (!cur) return;
+    document.getElementById('wdUser').value = '@' + cur.key;
+    document.getElementById('wdMsg').textContent = `Минимум 200 ★. Доступно: ${cur.data.balance} ★`;
+    const list = cur.data.withdrawals || [];
+    document.getElementById('wdList').innerHTML = list.map((w) => `• ${w.user} — ${w.amount} ★ (${w.status})`).join('<br>');
+  };
+  document.getElementById('openWithdraw').onclick = () => { renderWithdraw(); document.getElementById('withdrawModal').classList.add('open'); };
+  document.getElementById('closeWithdraw').onclick = () => document.getElementById('withdrawModal').classList.remove('open');
+  document.getElementById('wdSubmit').onclick = () => {
+    const cur = currentUser();
+    if (!cur) return;
+    const amt = Number(document.getElementById('wdAmount').value);
+    const user = (document.getElementById('wdUser').value || '').trim();
+    const db = loadDB();
+    if (!user.startsWith('@') || user.length < 4) { document.getElementById('wdMsg').textContent = 'Укажи юз в формате @username'; return; }
+    if (!Number.isFinite(amt) || amt < 200 || amt > db[cur.key].balance) {
+      document.getElementById('wdMsg').textContent = 'Нужно от 200 ★ и не больше баланса';
+      return;
+    }
+    db[cur.key].balance -= amt;
+    db[cur.key].withdrawals = db[cur.key].withdrawals || [];
+    db[cur.key].withdrawals.unshift({ user, amount: amt, status: 'В очереди на вывод' });
+    saveDB(db);
+    renderApp();
+    renderWithdraw();
+  };
+
+  syncTabs();
+  renderApp();
+})();
+</script>
+</body>
+</html>
